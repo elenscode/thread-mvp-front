@@ -7,7 +7,7 @@ import type {
 } from './types';
 import type { Post, Comment } from '@/types';
 
-const API_BASE_URL = 'http://localhost:3001/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3001';
 
 class ApiClient implements ApiService {
   private async request<T>(
@@ -16,27 +16,39 @@ class ApiClient implements ApiService {
   ): Promise<T> {
     const url = `${API_BASE_URL}${endpoint}`;
 
-    const response = await fetch(url, {
-      ...options,
-      headers: {
-        'Content-Type': 'application/json',
-        ...options?.headers,
-      },
-    });
+    console.log(`[API] ${options?.method || 'GET'} ${url}`);
 
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({
-        message: 'An error occurred',
-      }));
-      throw new Error(error.message || `HTTP error! status: ${response.status}`);
+    try {
+      const response = await fetch(url, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          ...options?.headers,
+        },
+        mode: 'cors',
+      });
+
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({
+          message: `HTTP error! status: ${response.status}`,
+        }));
+        console.error('[API Error]', error);
+        throw new Error(error.message || `HTTP error! status: ${response.status}`);
+      }
+
+      // Handle 204 No Content
+      if (response.status === 204) {
+        console.log('[API] Success - No Content');
+        return undefined as T;
+      }
+
+      const data = await response.json();
+      console.log('[API] Success', data);
+      return data;
+    } catch (error) {
+      console.error('[API] Request failed:', error);
+      throw error;
     }
-
-    // Handle 204 No Content
-    if (response.status === 204) {
-      return undefined as T;
-    }
-
-    return response.json();
   }
 
   // Posts
