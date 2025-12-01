@@ -1,0 +1,380 @@
+openapi: 3.0.3
+info:
+  title: Threads Lite API
+  description: Threads-like social media application API
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3001/api
+    description: Development server
+
+tags:
+  - name: Posts
+    description: Post operations
+  - name: Comments
+    description: Comment operations
+  - name: Users
+    description: User operations
+
+paths:
+  /posts:
+    get:
+      tags:
+        - Posts
+      summary: Get all posts
+      description: Retrieve a list of all posts with comments
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Post'
+
+    post:
+      tags:
+        - Posts
+      summary: Create a new post
+      description: Create a new post for the current user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - content
+              properties:
+                content:
+                  type: string
+                  description: Post content
+                  example: "오늘 날씨가 정말 좋네요!"
+      responses:
+        '201':
+          description: Post created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /posts/{postId}:
+    delete:
+      tags:
+        - Posts
+      summary: Delete a post
+      description: Delete a specific post by ID
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Post ID
+      responses:
+        '204':
+          description: Post deleted successfully
+        '404':
+          description: Post not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /posts/{postId}/like:
+    post:
+      tags:
+        - Posts
+      summary: Toggle like on a post
+      description: Like or unlike a post
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Post ID
+      responses:
+        '200':
+          description: Like toggled successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '404':
+          description: Post not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /posts/{postId}/comments:
+    get:
+      tags:
+        - Comments
+      summary: Get comments for a post
+      description: Retrieve all comments for a specific post
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Post ID
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Comment'
+        '404':
+          description: Post not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+    post:
+      tags:
+        - Comments
+      summary: Add a comment to a post
+      description: Create a new comment on a specific post
+      parameters:
+        - name: postId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Post ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - content
+              properties:
+                content:
+                  type: string
+                  description: Comment content
+                  example: "정말 그렇네요!"
+      responses:
+        '201':
+          description: Comment created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Post not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /users/me:
+    get:
+      tags:
+        - Users
+      summary: Get current user
+      description: Retrieve current user information
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+
+  /users/me/posts:
+    get:
+      tags:
+        - Users
+      summary: Get current user's posts
+      description: Retrieve all posts created by the current user
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Post'
+
+  /users/me/comments:
+    get:
+      tags:
+        - Users
+      summary: Get current user's comments
+      description: Retrieve all comments created by the current user
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CommentWithContext'
+
+components:
+  schemas:
+    Post:
+      type: object
+      required:
+        - id
+        - username
+        - handle
+        - content
+        - timestamp
+        - likes
+        - comments
+        - isLiked
+        - commentsList
+      properties:
+        id:
+          type: string
+          description: Unique post identifier
+          example: "1"
+        username:
+          type: string
+          description: Author's display name
+          example: "아무개"
+        handle:
+          type: string
+          description: Author's handle
+          example: "@user"
+        content:
+          type: string
+          description: Post content
+          example: "오늘 날씨가 정말 좋네요!"
+        timestamp:
+          type: string
+          description: Relative time string
+          example: "5m"
+        likes:
+          type: integer
+          description: Number of likes
+          example: 10
+        comments:
+          type: integer
+          description: Number of comments
+          example: 3
+        isLiked:
+          type: boolean
+          description: Whether current user liked this post
+          example: false
+        commentsList:
+          type: array
+          description: List of comments on this post
+          items:
+            $ref: '#/components/schemas/Comment'
+
+    Comment:
+      type: object
+      required:
+        - id
+        - username
+        - handle
+        - content
+        - timestamp
+      properties:
+        id:
+          type: string
+          description: Unique comment identifier
+          example: "c1"
+        username:
+          type: string
+          description: Commenter's display name
+          example: "김철수"
+        handle:
+          type: string
+          description: Commenter's handle
+          example: "@chulsoo"
+        content:
+          type: string
+          description: Comment content
+          example: "정말 좋은 날씨네요!"
+        timestamp:
+          type: string
+          description: Relative time string
+          example: "2m"
+
+    CommentWithContext:
+      allOf:
+        - $ref: '#/components/schemas/Comment'
+        - type: object
+          required:
+            - postId
+            - postContent
+          properties:
+            postId:
+              type: string
+              description: ID of the post this comment belongs to
+              example: "1"
+            postContent:
+              type: string
+              description: Content of the post this comment belongs to
+              example: "오늘 날씨가 정말 좋네요!"
+
+    User:
+      type: object
+      required:
+        - username
+        - handle
+        - bio
+        - location
+        - joinedDate
+      properties:
+        username:
+          type: string
+          description: User's display name
+          example: "아무개"
+        handle:
+          type: string
+          description: User's handle
+          example: "@user"
+        bio:
+          type: string
+          description: User biography
+          example: "일상을 공유하는 공간입니다 ✨"
+        location:
+          type: string
+          description: User location
+          example: "서울, 대한민국"
+        joinedDate:
+          type: string
+          description: Join date string
+          example: "2024년 1월"
+
+    Error:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          description: Error message
+          example: "Post not found"
+        code:
+          type: string
+          description: Error code
+          example: "NOT_FOUND"
